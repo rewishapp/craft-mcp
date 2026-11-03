@@ -36,6 +36,7 @@ final class IpAllowlist
                 if ($clientIp === '127.0.0.1' || $clientIp === '::1') {
                     return true;
                 }
+
                 continue;
             }
 

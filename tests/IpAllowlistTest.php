@@ -21,11 +21,17 @@ final class IpAllowlistTest extends TestCase
         self::assertFalse(IpAllowlist::allows('127.0.0.2', ['127.0.0.1']));
         self::assertTrue(IpAllowlist::allows('::1', ['::1']));
         self::assertFalse(IpAllowlist::allows('::2', ['::1']));
+        self::assertTrue(IpAllowlist::allows('::ffff:127.0.0.1', ['127.0.0.1']));
+        self::assertTrue(IpAllowlist::allows('127.0.0.1', ['localhost']));
+        self::assertTrue(IpAllowlist::allows('::1', ['localhost']));
+        self::assertTrue(IpAllowlist::allows('localhost', ['127.0.0.1']));
+        self::assertFalse(IpAllowlist::allows('192.168.1.1', ['localhost']));
     }
 
     public function testCidrIpv4(): void
     {
         self::assertTrue(IpAllowlist::allows('160.79.104.10', ['160.79.104.0/21']));
+        self::assertTrue(IpAllowlist::allows('::ffff:160.79.104.10', ['160.79.104.0/21']));
         self::assertTrue(IpAllowlist::allows('160.79.111.255', ['160.79.104.0/21']));
         self::assertFalse(IpAllowlist::allows('160.79.112.1', ['160.79.104.0/21']));
         self::assertFalse(IpAllowlist::allows('not-an-ip', ['160.79.104.0/21']));

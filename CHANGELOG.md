@@ -1,5 +1,10 @@
 # Release Notes for MCP - All in one
 
+## 1.2.2 - 2026-11-03
+
+### Improved
+- **IP allowlist normalization**: Added support for IPv4-mapped IPv6 addresses (e.g. `::ffff:127.0.0.1`) and `localhost` aliases in `IpAllowlist`, ensuring reliable matching behind dual-stack reverse proxies, Docker, and Nginx.
+
 ## 1.2.1 - 2026-10-15
 
 ### Fixed

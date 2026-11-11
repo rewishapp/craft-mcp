@@ -1,5 +1,10 @@
 # Release Notes for MCP - All in one
 
+## 1.2.3 - 2026-11-11
+
+### Improved
+- **Token prefix and format validation**: Added standardized token format validation (`isValidFormat`), clean prefix extraction helper (`extractPrefix`), and input normalization in `Tokens` service to prevent unnecessary database queries on malformed token strings.
+
 ## 1.2.2 - 2026-11-03
 
 ### Improved

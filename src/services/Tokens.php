@@ -9,6 +9,34 @@ use rewish\craft\mcp\records\TokenRecord;
 
 final class Tokens
 {
+    public const PREFIX = 'cmcp_';
+
+    public const PREFIX_LENGTH = 12;
+
+    public const TOKEN_BYTES = 24;
+
+    public static function generatePlainToken(): string
+    {
+        return self::PREFIX.bin2hex(random_bytes(self::TOKEN_BYTES));
+    }
+
+    public static function extractPrefix(string $plain): string
+    {
+        return substr(trim($plain), 0, self::PREFIX_LENGTH);
+    }
+
+    public static function hash(string $plain): string
+    {
+        return hash('sha256', trim($plain));
+    }
+
+    public static function isValidFormat(string $plain): bool
+    {
+        $plain = trim($plain);
+
+        return str_starts_with($plain, self::PREFIX) && \strlen($plain) >= self::PREFIX_LENGTH;
+    }
+
     /**
      * @param list<string> $sections
      *
@@ -16,6 +44,11 @@ final class Tokens
      */
     public function issue(int $userId, string $name, string $scope, ?string $expiryDate, array $sections): array
     {
+        $name = trim($name);
+        if ($name === '') {
+            throw new \InvalidArgumentException('Token name cannot be empty.');
+        }
+
         $scopeEnum = Scope::try($scope);
         if ($scopeEnum === null) {
             throw new \InvalidArgumentException('Unknown token scope.');
@@ -25,11 +58,11 @@ final class Tokens
             throw new \InvalidArgumentException('That scope cannot be minted on this install.');
         }
 
-        $plain = 'cmcp_'.bin2hex(random_bytes(24));
+        $plain = self::generatePlainToken();
         $record = new TokenRecord();
         $record->name = $name;
-        $record->tokenHash = hash('sha256', $plain);
-        $record->tokenPrefix = substr($plain, 0, 12);
+        $record->tokenHash = self::hash($plain);
+        $record->tokenPrefix = self::extractPrefix($plain);
         $record->userId = $userId;
         $record->scope = $scopeEnum->value;
         $record->sections = $sections === [] ? null : json_encode(array_values($sections));
@@ -48,11 +81,12 @@ final class Tokens
      */
     public function issueOAuthAccessToken(int $userId, Scope $scope, string $name, \DateTimeImmutable $expiresAt, int $grantId): array
     {
-        $plaintext = 'cmcp_'.bin2hex(random_bytes(24));
+        $name = trim($name);
+        $plaintext = self::generatePlainToken();
         $record = new TokenRecord();
-        $record->name = $name;
-        $record->tokenHash = hash('sha256', $plaintext);
-        $record->tokenPrefix = substr($plaintext, 0, 12);
+        $record->name = $name !== '' ? $name : 'OAuth client';
+        $record->tokenHash = self::hash($plaintext);
+        $record->tokenPrefix = self::extractPrefix($plaintext);
         $record->userId = $userId;
         $record->scope = $scope->value;
         $record->sections = null;
@@ -65,7 +99,12 @@ final class Tokens
 
     public function authenticate(string $plain): ?TokenRecord
     {
-        $record = TokenRecord::find()->where(['tokenHash' => hash('sha256', $plain)])->one();
+        $plain = trim($plain);
+        if ($plain === '' || !self::isValidFormat($plain)) {
+            return null;
+        }
+
+        $record = TokenRecord::find()->where(['tokenHash' => self::hash($plain)])->one();
         if (!$record instanceof TokenRecord) {
             return null;
         }
@@ -131,7 +170,7 @@ final class Tokens
      * Craft stores datetime columns as UTC. Read them that way so a site timezone
      * offset cannot shift expiry earlier or later by several hours.
      */
-    private static function isExpiredUtc(string $expiryDate): bool
+    public static function isExpiredUtc(string $expiryDate): bool
     {
         $utc = new \DateTimeZone('UTC');
         $parsed = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $expiryDate, $utc);
